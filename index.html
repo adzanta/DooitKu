@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DooitKu</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#fff0e3">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<meta name="claude:search" content="DooitKu is an Indonesian monthly budget tracker. You enter your salary, record expenses by category and log savings, with separate name profiles. Cute, warm peach design with a piggy jar that fills up, made for phones.">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff0e3;--card:#fffaf5;--ink:#573529;--soft:#93685a;--line:#f2d3bf;--main:#b84a35;--on:#fff;--jar:#ffc56b;--mint:#47745a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#2b1d19;--card:#3a2923;--ink:#ffeade;--soft:#d5ad9d;--line:#59403a;--main:#ff9e85;--on:#3a1a12;--jar:#b77a2e;--mint:#9bd3b0}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#2b1d19;--card:#3a2923;--ink:#ffeade;--soft:#d5ad9d;--line:#59403a;--main:#ff9e85;--on:#3a1a12;--jar:#b77a2e;--mint:#9bd3b0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px Nunito,system-ui,sans-serif}
+main{max-width:480px;margin:auto;padding:16px 16px 100px}
+h1,h2,.big{font-family:Fredoka,Nunito,sans-serif;margin:0}
+h1{font-size:1.6rem}h2{font-size:1.15rem;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center}.between{justify-content:space-between}
+section,.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;margin-top:14px}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:11px 12px;min-height:46px;min-width:0}
+input,select{width:100%}
+button{font-weight:800;cursor:pointer}
+button.go{background:var(--main);border-color:var(--main);color:var(--on)}
+:focus-visible{outline:3px solid var(--main);outline-offset:2px}
+form{display:grid;gap:8px}
+small{color:var(--soft)}
+.big{font-size:2rem;overflow-wrap:anywhere}
+.jar{position:relative;width:110px;height:100px;flex:none;border:4px solid var(--ink);border-radius:30px 30px 42px 42px;overflow:hidden}
+.jar i{position:absolute;left:0;right:0;bottom:0;background:var(--jar);transition:height .5s}
+.jar span{position:absolute;inset:0;display:grid;place-items:center;font-size:2.8rem}
+ul{list-style:none;margin:12px 0 0;padding:0}
+li{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:2px dashed var(--line)}
+li div{flex:1;min-width:0;overflow-wrap:anywhere}
+li button{min-height:38px;padding:4px 10px}
+.bar{height:10px;border-radius:9px;background:var(--line);overflow:hidden;margin:4px 0 10px}
+.bar i{display:block;height:100%;background:var(--main)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:2px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}
+nav button{flex:1;max-width:220px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<div class="row between"><h1>🐷 DooitKu</h1></div>
+<small>Biar nggak nanya “kok abis?”</small>
+<div class="row" style="margin-top:10px">
+  <select id="who" aria-label="Pilih akun"></select>
+  <button id="addWho">+ Akun</button>
+  <button id="delWho" aria-label="Hapus akun">🗑️</button>
+</div>
+<form id="whoForm" class="card" hidden>
+  <input id="whoName" placeholder="Nama kamu atau nama orang" maxlength="30" required>
+  <button class="go">Simpan akun</button>
+</form>
+<div class="row between" style="margin-top:14px">
+  <button id="prev" aria-label="Bulan sebelumnya">◀</button>
+  <h2 id="month" style="margin:0"></h2>
+  <button id="next" aria-label="Bulan berikutnya">▶</button>
+</div>
+<p id="warn" role="alert" hidden>⚠️ Browser ini tidak bisa menyimpan data. Catatan akan hilang saat halaman ditutup.</p>
+
+<section>
+  <div class="row between">
+    <div style="min-width:0"><small id="hello"></small><div class="big" id="left"></div><small id="mood"></small></div>
+    <div class="jar" aria-hidden="true"><i id="fill"></i><span id="face"></span></div>
+  </div>
+  <ul id="totals"></ul>
+</section>
+
+<div id="tabOut">
+  <section>
+    <h2>💰 Gaji bulan ini</h2>
+    <input id="salary" inputmode="numeric" placeholder="Contoh: 5.000.000">
+  </section>
+  <section>
+    <h2>🧾 Catat pengeluaran</h2>
+    <form id="outForm">
+      <input id="outName" placeholder="Untuk apa? Misal: bayar kos" maxlength="60" required>
+      <select id="outCat" aria-label="Kategori"></select>
+      <input id="outAmt" class="money" inputmode="numeric" placeholder="Jumlah (Rp)" required>
+      <button class="go">Tambah pengeluaran</button>
+    </form>
+    <ul id="outList"></ul>
+    <button id="copy" style="width:100%" hidden>Salin catatan bulan lalu</button>
+  </section>
+  <section><h2>📊 Uangmu ke mana saja</h2><div id="cats"></div></section>
+</div>
+
+<div id="tabSave" hidden>
+  <section>
+    <h2>🌱 Total semua tabungan</h2>
+    <div class="big" id="allSave" style="color:var(--mint)"></div>
+  </section>
+  <section>
+    <h2>Nabung bulan ini</h2>
+    <form id="saveForm">
+      <input id="saveName" placeholder="Catatan (boleh kosong)" maxlength="60">
+      <input id="saveAmt" class="money" inputmode="numeric" placeholder="Jumlah (Rp)" required>
+      <button class="go">Tambah tabungan</button>
+    </form>
+    <ul id="saveList"></ul>
+  </section>
+  <section><h2>📅 Tabungan per bulan</h2><ul id="history"></ul></section>
+</div>
+</main>
+<nav>
+  <button id="bOut" class="go">🧾 Pengeluaran</button>
+  <button id="bSave">🌱 Tabungan</button>
+</nav>
+<script>
+const $=id=>document.getElementById(id);
+const CATS=['🍚 Makan','🏠 Kos / rumah','🛵 Transport','💡 Tagihan','📱 Pulsa & internet','🛍️ Belanja','💊 Kesehatan','🎮 Hiburan','👨‍👩‍👧 Keluarga','💳 Cicilan','✨ Lainnya'];
+const KEY='celenganku-v1';
+let db={cur:0,people:[{name:'Aku',months:{}}]};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.people&&s.people.length)db=s}catch(e){}
+let date=new Date();date.setDate(1);
+const keyOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+const label=k=>new Date(k+'-01T00:00').toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+const person=()=>db.people[db.cur];
+const month=()=>person().months[keyOf(date)]||={salary:0,out:[],save:[]};
+const rp=n=>(n<0?'-':'')+'Rp '+Math.abs(n).toLocaleString('id-ID');
+const num=v=>Number(v.replace(/\D/g,''))||0;
+const sum=a=>a.reduce((t,x)=>t+x.amt,0);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){$('warn').hidden=false}};
+const items=(list,type)=>list.map((x,i)=>`<li><div><b>${esc(x.name)}</b><br><small>${esc(x.cat||'Tabungan')}</small></div><b>${rp(x.amt)}</b><button data-t="${type}" data-i="${i}" aria-label="Hapus">✕</button></li>`).join('');
+
+function render(){
+  const m=month(),out=sum(m.out),save=sum(m.save),left=m.salary-out-save;
+  $('who').innerHTML=db.people.map((p,i)=>`<option value="${i}">👤 ${esc(p.name)}</option>`).join('');
+  $('who').value=db.cur;
+  $('delWho').hidden=db.people.length<2;
+  $('month').textContent=label(keyOf(date));
+  $('hello').textContent=`Hai ${person().name}, sisa uangmu`;
+  $('left').textContent=rp(left);
+  const pct=m.salary?Math.max(0,Math.min(100,left/m.salary*100)):0;
+  $('fill').style.height=pct+'%';
+  const [face,mood]=!m.salary?['🐷','Isi gajimu dulu, ya']:left<0?['🙀','Waduh, sudah melebihi gaji']:pct<20?['🥺','Sisanya tinggal sedikit']:['😽','Masih aman, semangat!'];
+  $('face').textContent=face;$('mood').textContent=mood;
+  $('totals').innerHTML=[['Gaji',m.salary],['Total pengeluaran',out],['Ditabung',save]].map(([a,b])=>`<li><div>${a}</div><b>${rp(b)}</b></li>`).join('');
+  if(document.activeElement!==$('salary'))$('salary').value=m.salary?m.salary.toLocaleString('id-ID'):'';
+  $('outList').innerHTML=items(m.out,'out')||'<li><small>Belum ada catatan. Yuk tambah yang pertama.</small></li>';
+  $('saveList').innerHTML=items(m.save,'save')||'<li><small>Belum menabung bulan ini.</small></li>';
+  const by={};m.out.forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
+  $('cats').innerHTML=Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row between"><span>${esc(c)}</span><b>${rp(v)}</b></div><div class="bar"><i style="width:${v/out*100}%"></i></div>`).join('')||'<small>Grafik muncul setelah ada pengeluaran.</small>';
+  const months=Object.entries(person().months).filter(([,v])=>v.save.length).sort().reverse();
+  $('allSave').textContent=rp(months.reduce((t,[,v])=>t+sum(v.save),0));
+  $('history').innerHTML=months.map(([k,v])=>`<li><div>${label(k)}</div><b>${rp(sum(v.save))}</b></li>`).join('')||'<li><small>Belum ada tabungan.</small></li>';
+  const before=new Date(date);before.setMonth(before.getMonth()-1);
+  $('copy').hidden=m.out.length>0||!person().months[keyOf(before)]?.out.length;
+  $('copy').onclick=()=>{m.out=person().months[keyOf(before)].out.map(x=>({...x}));m.salary||=person().months[keyOf(before)].salary;done()};
+}
+const done=()=>{store();render()};
+document.querySelectorAll('.money,#salary').forEach(el=>el.addEventListener('input',()=>{const n=num(el.value);el.value=n?n.toLocaleString('id-ID'):''}));
+$('salary').addEventListener('input',()=>{month().salary=num($('salary').value);done()});
+$('outCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+function add(form,type,name,amt,cat){
+  $(form).onsubmit=e=>{e.preventDefault();const n=num($(amt).value);if(!n)return;
+    month()[type].push({name:$(name).value.trim()||'Tabungan',amt:n,...(cat&&{cat:$(cat).value})});
+    $(name).value=$(amt).value='';done()};
+}
+add('outForm','out','outName','outAmt','outCat');
+add('saveForm','save','saveName','saveAmt');
+let armed;
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-t],#delWho');
+  if(!b)return;
+  if(armed!==b){armed=b;const old=b.textContent;b.textContent='Hapus?';setTimeout(()=>{b.textContent=old;if(armed===b)armed=null},3000);return}
+  armed=null;
+  if(b.id==='delWho'){db.people.splice(db.cur,1);db.cur=0;b.textContent='🗑️'}
+  else month()[b.dataset.t].splice(+b.dataset.i,1);
+  done();
+});
+$('who').onchange=()=>{db.cur=+$('who').value;done()};
+$('addWho').onclick=()=>{$('whoForm').hidden=!$('whoForm').hidden;$('whoName').focus()};
+$('whoForm').onsubmit=e=>{e.preventDefault();const name=$('whoName').value.trim();if(!name)return;
+  db.people.push({name,months:{}});db.cur=db.people.length-1;$('whoName').value='';$('whoForm').hidden=true;done()};
+$('prev').onclick=()=>{date.setMonth(date.getMonth()-1);render()};
+$('next').onclick=()=>{date.setMonth(date.getMonth()+1);render()};
+function tab(s){$('tabOut').hidden=s;$('tabSave').hidden=!s;$('bSave').className=s?'go':'';$('bOut').className=s?'':'go';scrollTo(0,0)}
+$('bOut').onclick=()=>tab(false);$('bSave').onclick=()=>tab(true);
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
